@@ -1,0 +1,116 @@
+@import url("https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --parchment: #faf7f0;
+  --parchment-dark: #f0ebe0;
+  --ink-900: #120e07;
+  --ink-700: #4f3f22;
+  --ink-500: #8c7240;
+  --sage-500: #5c8a60;
+  --crimson-500: #c94455;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--parchment);
+  color: var(--ink-900);
+  font-family: "DM Sans", sans-serif;
+  min-height: 100vh;
+  background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c4ae76' fill-opacity='0.06'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Noise texture overlay */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.4;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--parchment-dark);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--ink-500);
+  border-radius: 3px;
+}
+
+/* Textarea focus ring */
+textarea:focus,
+input:focus {
+  outline: none;
+}
+
+/* Shimmer animation for loading */
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(196, 174, 118, 0.1) 25%,
+    rgba(196, 174, 118, 0.25) 50%,
+    rgba(196, 174, 118, 0.1) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+/* Decorative rule */
+.decorative-rule {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--ink-500) 20%,
+    var(--ink-500) 80%,
+    transparent
+  );
+  opacity: 0.3;
+}
+
+/* Writing lines effect */
+.lined-paper {
+  background-image: repeating-linear-gradient(
+    transparent,
+    transparent 31px,
+    rgba(196, 174, 118, 0.2) 31px,
+    rgba(196, 174, 118, 0.2) 32px
+  );
+  line-height: 32px;
+}
+
+/* Score badge glow */
+.score-excellent {
+  box-shadow: 0 0 20px rgba(92, 138, 96, 0.3);
+}
+.score-good {
+  box-shadow: 0 0 20px rgba(196, 174, 118, 0.3);
+}
+.score-needs-work {
+  box-shadow: 0 0 20px rgba(201, 68, 85, 0.3);
+}
