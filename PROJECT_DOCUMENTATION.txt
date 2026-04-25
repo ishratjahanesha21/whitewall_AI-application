@@ -1,0 +1,703 @@
+================================================================================
+                    WRITEWELL — AI ENGLISH WRITING COACH
+                         PROJECT DOCUMENTATION
+================================================================================
+
+Project: english-ai-app
+Version: 1.0.0
+Framework: Next.js 14 (App Router)
+Language: TypeScript
+Date: 2026-04-25
+
+================================================================================
+1. PROJECT OVERVIEW
+================================================================================
+
+WriteWell is a production-grade English writing practice application designed
+for resume portfolios and future SaaS expansion. The application leverages
+Hugging Face AI models to provide detailed feedback on user writing across
+multiple dimensions: grammar, vocabulary, clarity, and structure.
+
+Core Purpose:
+- Provide interactive English writing practice with AI-powered feedback
+- Support users at beginner, intermediate, and advanced levels
+- Deliver detailed, actionable improvement suggestions
+- Serve as a foundation for future SaaS-based writing coaching platform
+
+================================================================================
+2. FEATURES
+================================================================================
+
+2.1 Writing Prompts
+   - 6 curated writing prompts across 3 difficulty levels
+   - Beginner, Intermediate, and Advanced categories
+   - Each prompt includes specific word count requirements
+
+2.2 AI Feedback Engine
+   - Grammar Analysis (bert-base-uncased-CoLA)
+     * Acceptability scoring for grammatical correctness
+     * Identifies grammatical errors and awkward constructions
+   
+   - Vocabulary Analysis (bart-large-mnli)
+     * Zero-shot classification for vocabulary richness
+     * Detects word choice sophistication and variety
+   
+   - Structure Analysis (bart-large-mnli)
+     * Organization and coherence evaluation
+     * Paragraph structure and flow assessment
+   
+   - Clarity Scoring (distilbert-finetuned-sst-2)
+     * Sentiment/confidence-based clarity measurement
+     * Identifies unclear or ambiguous phrasing
+
+2.3 Score Breakdown
+   - Individual category scores (Grammar, Vocabulary, Clarity, Structure)
+   - Weighted overall score calculation
+   - Visual score ring displays with animations
+
+2.4 Smart Corrections
+   - Rule-based detection of common English mistakes
+   - Explanations for each identified issue
+   - Level-appropriate improvement suggestions
+
+2.5 Writing Interface
+   - Real-time word count tracking
+   - Minimum and maximum word limit enforcement
+   - Clean, parchment-themed text editor
+
+2.6 User Experience
+   - Animated parchment-aesthetic UI
+   - Smooth CSS transitions and interactions
+   - Fully responsive design (mobile + desktop)
+   - Three-view SPA architecture (Select → Write → Review)
+
+================================================================================
+3. TECHNOLOGY STACK
+================================================================================
+
+3.1 Core Framework
+   - Next.js 14 (App Router)
+   - TypeScript (strict type checking)
+   - React 18+
+
+3.2 Styling & UI
+   - Tailwind CSS (utility-first styling)
+   - Custom CSS animations (keyframe-based)
+   - Lucide React (icon library)
+
+3.3 AI Integration
+   - Hugging Face Inference API
+   - 4 parallel model calls per feedback request
+   - Server-side API routes for security
+
+3.4 Development Tools
+   - ESLint (code linting)
+   - PostCSS (CSS processing)
+   - TypeScript compiler
+   - Vercel (deployment platform)
+
+================================================================================
+4. PROJECT STRUCTURE
+================================================================================
+
+english-ai-app/
+├── src/
+│   ├── app/
+│   │   ├── api/
+│   │   │   └── feedback/
+│   │   │       └── route.ts          # POST /api/feedback endpoint
+│   │   │                              # Handles HF model calls
+│   │   │
+│   │   ├── components/
+│   │   │   ├── CategoryCard.tsx      # Expandable score category display
+│   │   │   ├── FeedbackPanel.tsx     # Complete feedback results panel
+│   │   │   ├── PromptSelector.tsx    # Filterable prompt selection grid
+│   │   │   ├── ScoreRing.tsx         # Animated SVG circular score display
+│   │   │   └── WritingEditor.tsx     # Text input with word counter
+│   │   │
+│   │   ├── lib/
+│   │   │   ├── huggingface.ts        # HF API client & feedback logic
+│   │   │   ├── prompts.ts            # Prompt configurations & metadata
+│   │   │   └── types.ts              # TypeScript type definitions
+│   │   │
+│   │   ├── globals.css               # Global styles & parchment theme
+│   │   ├── layout.tsx                # Root layout & metadata
+│   │   └── page.tsx                  # Main application page
+│   │
+│   ├── .env.local                     # Environment variables (local)
+│   ├── .gitignore                     # Git ignore rules
+│   ├── next.config.js                 # Next.js configuration
+│   ├── package.json                   # Dependencies & scripts
+│   ├── postcss.config.js              # PostCSS configuration
+│   ├── tailwind.config.js             # Tailwind CSS configuration
+│   └── tsconfig.json                  # TypeScript configuration
+
+================================================================================
+5. API ROUTES
+================================================================================
+
+5.1 POST /api/feedback
+   Endpoint: src/app/api/feedback/route.ts
+   Method: POST
+   
+   Request Body:
+   {
+     "text": string,        // User's submitted writing
+     "promptId": string     // ID of selected prompt
+   }
+   
+   Response:
+   {
+     "overallScore": number,           // Weighted average (0-100)
+     "grammarScore": number,           // From CoLA model
+     "vocabularyScore": number,        // From BART MNLI
+     "clarityScore": number,           // From SST-2 model
+     "structureScore": number,         // From BART MNLI
+     "corrections": Array<{           // Rule-based corrections
+       "type": string,
+       "message": string,
+       "suggestion": string
+     }>,
+     "suggestions": Array<string>      // Improvement suggestions
+   }
+   
+   Implementation Details:
+   - Calls 3 Hugging Face models in parallel
+   - Applies rule-based correction engine
+   - Generates level-appropriate suggestions
+   - All processing done server-side (API token security)
+
+================================================================================
+6. HUGGING FACE MODEL INTEGRATION
+================================================================================
+
+6.1 Models Used
+
+   Model 1: textattack/bert-base-uncased-CoLA
+   Purpose: Grammar acceptability classification
+   Output: Acceptability score (0-1)
+   Use: Grammar quality assessment
+
+   Model 2: facebook/bart-large-mnli
+   Purpose: Zero-shot classification (2 uses)
+   Output: Category probabilities
+   Use: 
+     - Vocabulary richness analysis
+     - Structure/organization evaluation
+
+   Model 3: distilbert-base-uncased-finetuned-sst-2-english
+   Purpose: Sentiment analysis (repurposed for clarity)
+   Output: Positive/negative confidence
+   Use: Clarity and coherence scoring
+
+6.2 API Configuration
+   - Base URL: https://api-inference.huggingface.co/models/
+   - Authentication: Bearer token (HUGGINGFACE_API_TOKEN)
+   - Headers: 
+     * Authorization: Bearer {token}
+     * Content-Type: application/json
+   - Method: POST
+   - Body: { "inputs": text_string }
+
+6.3 Rate Limits & Performance
+   - Free tier: Limited requests per minute
+   - Cold start: ~20-30 seconds on first request
+   - Warm cache: Subsequent requests faster
+   - Recommendation: Implement loading states & caching
+
+================================================================================
+7. SCORING ALGORITHM
+================================================================================
+
+7.1 Individual Scores
+   Each category score is normalized to 0-100 scale:
+   
+   Grammar Score:    Raw CoLA output × 100
+   Vocabulary Score: BART MNLI vocab confidence × 100
+   Clarity Score:    SST-2 confidence × 100
+   Structure Score:  BART MNLI structure confidence × 100
+
+7.2 Weighted Overall Score
+   overallScore = (
+     grammarScore × 0.35 +
+     vocabularyScore × 0.25 +
+     clarityScore × 0.20 +
+     structureScore × 0.20
+   )
+
+7.3 Score Interpretation
+   90-100: Excellent - Professional level
+   80-89:  Very Good - Strong writing skills
+   70-79:  Good - Solid foundation
+   60-69:  Fair - Needs improvement
+   50-59:  Poor - Significant issues
+   0-49:   Weak - Major revision needed
+
+================================================================================
+8. CORRECTION ENGINE
+================================================================================
+
+8.1 Rule-Based Detection
+   The correction engine identifies common English mistakes:
+   
+   - Subject-verb agreement errors
+   - Article misuse (a/an/the)
+   - Common spelling mistakes
+   - Punctuation errors
+   - Run-on sentences
+   - Sentence fragments
+   - Tense inconsistencies
+   - Word choice issues
+
+8.2 Correction Format
+   Each correction includes:
+   - Type: Error category
+   - Message: Description of the issue
+   - Suggestion: Recommended fix
+   - Position: Location in text (if applicable)
+
+================================================================================
+9. PROMPT CONFIGURATION
+================================================================================
+
+9.1 Prompt Structure (src/lib/prompts.ts)
+   Each prompt includes:
+   - id: Unique identifier
+   - title: Display name
+   - description: Prompt explanation
+   - level: beginner | intermediate | advanced
+   - category: Writing type
+   - wordCount: { min, max }
+   - text: Full prompt text
+
+9.2 Example Prompts
+   - Personal Statement (Beginner)
+   - Professional Summary (Intermediate)
+   - Argumentative Essay (Advanced)
+   - Email Communication (Beginner)
+   - Project Description (Intermediate)
+   - Research Proposal (Advanced)
+
+================================================================================
+10. COMPONENT ARCHITECTURE
+================================================================================
+
+10.1 Main Components
+
+   CategoryCard.tsx
+   - Displays individual category score
+   - Expandable for detailed view
+   - Shows corrections and suggestions
+   - Animated ring visualization
+
+   FeedbackPanel.tsx
+   - Aggregates all category cards
+   - Shows overall score prominently
+   - Manages feedback display state
+   - Handles retry/refresh actions
+
+   PromptSelector.tsx
+   - Grid layout of available prompts
+   - Filter by difficulty level
+   - Shows word count requirements
+   - Selection state management
+
+   ScoreRing.tsx
+   - SVG-based circular progress
+   - Animated score transitions
+   - Color-coded by score range
+   - Responsive sizing
+
+   WritingEditor.tsx
+   - Controlled textarea component
+   - Real-time word count
+   - Character limit enforcement
+   - Auto-resize functionality
+
+10.2 State Management
+   - React useState for local component state
+   - Props for parent-child communication
+   - No external state library (Redux/Zustand)
+   - Server state managed via API calls
+
+================================================================================
+11. STYLING & THEME
+================================================================================
+
+11.1 Parchment Theme
+   - Background: Aged paper texture
+   - Text: Dark brown/black for readability
+   - Accents: Gold/bronze for highlights
+   - Cards: Subtle shadows and borders
+
+11.2 Animations
+   - Fade-in transitions (page loads)
+   - Score ring animations (progress)
+   - Expand/collapse transitions
+   - Hover states (interactive elements)
+   - Loading spinners
+
+11.3 Responsive Design
+   - Mobile-first approach
+   - Breakpoints: 640px, 768px, 1024px, 1280px
+   - Flexible grid layouts
+   - Touch-friendly controls
+
+================================================================================
+12. SETUP & INSTALLATION
+================================================================================
+
+12.1 Prerequisites
+   - Node.js 18+ (recommended)
+   - npm, yarn, or pnpm package manager
+   - Hugging Face account (free)
+
+12.2 Installation Steps
+
+   Step 1: Clone Repository
+   ```bash
+   git clone <repository-url>
+   cd english-ai-app
+   ```
+
+   Step 2: Install Dependencies
+   ```bash
+   npm install
+   # or
+   yarn install
+   # or
+   pnpm install
+   ```
+
+   Step 3: Get Hugging Face API Token
+   1. Visit https://huggingface.co/settings/tokens
+   2. Create new token with Read role
+   3. Copy the token
+
+   Step 4: Configure Environment
+   ```bash
+   cp .env.example .env.local
+   ```
+   
+   Edit .env.local:
+   ```
+   HUGGINGFACE_API_TOKEN=hf_your_token_here
+   ```
+
+   Step 5: Run Development Server
+   ```bash
+   npm run dev
+   # or
+   yarn dev
+   # or
+   pnpm dev
+   ```
+
+   Step 6: Access Application
+   Open http://localhost:3000 in browser
+
+12.3 Available Scripts
+   - npm run dev: Start development server
+   - npm run build: Production build
+   - npm run start: Start production server
+   - npm run lint: Run ESLint
+   - npm run typecheck: TypeScript compilation check
+
+================================================================================
+13. TESTING
+================================================================================
+
+13.1 Manual Testing Checklist
+   - [ ] All prompts load correctly
+   - [ ] Word count tracking works
+   - [ ] Submit button enabled/disabled correctly
+   - [ ] API calls succeed with valid token
+   - [ ] Feedback displays properly
+   - [ ] Score calculations accurate
+   - [ ] Corrections appear relevant
+   - [ ] Responsive design on all devices
+   - [ ] Loading states handled
+   - [ ] Error states handled
+
+13.2 API Testing
+   - Test with various text lengths
+   - Test with different writing styles
+   - Test error handling (invalid token)
+   - Test timeout scenarios
+   - Test rate limit handling
+
+================================================================================
+14. DEPLOYMENT
+================================================================================
+
+14.1 Vercel Deployment (Recommended)
+
+   Step 1: Install Vercel CLI
+   ```bash
+   npm install -g vercel
+   ```
+
+   Step 2: Deploy
+   ```bash
+   vercel
+   ```
+
+   Step 3: Configure Environment Variables
+   - Add HUGGINGFACE_API_TOKEN in Vercel dashboard
+   - Set production environment variables
+
+   Step 4: Deploy to Production
+   ```bash
+   vercel --prod
+   ```
+
+14.2 Alternative Deployment Options
+   - Netlify
+   - AWS Amplify
+   - Docker container
+   - Any Node.js-compatible host
+
+14.3 Environment Variables
+   Required:
+   - HUGGINGFACE_API_TOKEN: Hugging Face API token
+
+   Optional:
+   - None currently defined
+
+================================================================================
+15. PERFORMANCE OPTIMIZATION
+================================================================================
+
+15.1 Current Optimizations
+   - Server-side API calls (token security)
+   - Parallel model requests
+   - Client-side rendering for UI
+   - CSS animations (GPU-accelerated)
+
+15.2 Potential Improvements
+   - Implement response caching
+   - Add request debouncing
+   - Lazy load components
+   - Implement code splitting
+   - Add image optimization
+   - Use ISR for static content
+
+15.3 Monitoring
+   - Track API response times
+   - Monitor error rates
+   - Log user interactions
+   - Measure engagement metrics
+
+================================================================================
+16. SECURITY CONSIDERATIONS
+================================================================================
+
+16.1 API Token Protection
+   - Tokens stored in environment variables
+   - Server-side API routes prevent client exposure
+   - Never commit .env.local to version control
+
+16.2 Input Validation
+   - Text length limits enforced
+   - Prompt ID validation
+   - Sanitize user input
+
+16.3 Rate Limiting
+   - Hugging Face API has rate limits
+   - Consider implementing client-side throttling
+   - Add request queuing for high traffic
+
+16.4 Data Privacy
+   - User text sent to Hugging Face API
+   - Review Hugging Face privacy policy
+   - Consider data retention policies
+
+================================================================================
+17. FUTURE ENHANCEMENTS (SAAS EXPANSION)
+================================================================================
+
+17.1 User Authentication
+   - Add NextAuth.js integration
+   - Support email/password login
+   - OAuth providers (Google, GitHub)
+   - User profile management
+
+17.2 Progress Tracking
+   - Store submissions in database
+   - Track improvement over time
+   - Generate progress reports
+   - Achievement badges
+
+17.3 Gamification
+   - Daily streaks
+   - Points system
+   - Leaderboards
+   - Level progression
+
+17.4 Content Management
+   - Premium prompt library
+   - Custom prompt creation
+   - Category expansion
+   - User-generated content
+
+17.5 Advanced AI Features
+   - GPT-4 integration for premium users
+   - Real-time writing suggestions
+   - Plagiarism detection
+   - Citation assistance
+
+17.6 Collaboration Features
+   - Teacher/student mode
+   - Peer review system
+   - Group assignments
+   - Classroom management
+
+17.7 Monetization
+   - Freemium model
+   - Subscription tiers
+   - One-time purchases
+   - Enterprise licensing
+
+================================================================================
+18. TROUBLESHOOTING
+================================================================================
+
+18.1 Common Issues
+
+   Issue: API token not working
+   Solution: 
+   - Verify token is correct
+   - Check token has Read role
+   - Ensure .env.local is in root directory
+   - Restart development server
+
+   Issue: Models taking too long
+   Solution:
+   - Wait for cold start to complete
+   - Check Hugging Face status page
+   - Consider upgrading to paid plan
+   - Implement better loading states
+
+   Issue: Build fails
+   Solution:
+   - Check TypeScript types
+   - Run npm run lint
+   - Verify all dependencies installed
+   - Check Node.js version
+
+   Issue: Styles not loading
+   Solution:
+   - Verify Tailwind configuration
+   - Check CSS imports
+   - Clear build cache
+   - Rebuild project
+
+18.2 Error Messages
+
+   "Failed to fetch": 
+   - Check API token configuration
+   - Verify network connectivity
+   - Check Hugging Face API status
+
+   "Invalid prompt":
+   - Verify prompt ID exists
+   - Check prompts.ts configuration
+
+   "Word limit exceeded":
+   - Reduce text length
+   - Check prompt word count limits
+
+================================================================================
+19. CODE QUALITY STANDARDS
+================================================================================
+
+19.1 TypeScript
+   - Strict mode enabled
+   - No implicit any
+   - Type definitions for all interfaces
+   - Generic types where appropriate
+
+19.2 React Best Practices
+   - Functional components only
+   - Hooks for state management
+   - Proper dependency arrays
+   - Memoization for expensive calculations
+
+19.3 File Organization
+   - Components in separate files
+   - Types in dedicated files
+   - Utilities in lib directory
+   - API routes in app/api
+
+19.4 Naming Conventions
+   - PascalCase for components
+   - camelCase for functions/variables
+   - kebab-case for CSS classes
+   - UPPER_SNAKE_CASE for constants
+
+================================================================================
+20. RESOURCES & REFERENCES
+================================================================================
+
+20.1 Documentation
+   - Next.js: https://nextjs.org/docs
+   - TypeScript: https://www.typescriptlang.org/docs
+   - Tailwind CSS: https://tailwindcss.com/docs
+   - Hugging Face: https://huggingface.co/docs
+
+20.2 API References
+   - Hugging Face Inference API: https://huggingface.co/docs/api-inference
+   - CoLA Model: https://huggingface.co/textattack/bert-base-uncased-CoLA
+   - BART MNLI: https://huggingface.co/facebook/bart-large-mnli
+   - SST-2 Model: https://huggingface.co/distilbert-base-uncased-finetuned-sst-2-english
+
+20.3 Development Tools
+   - Node.js: https://nodejs.org
+   - Vercel: https://vercel.com
+   - ESLint: https://eslint.org
+
+================================================================================
+21. LICENSE & ATTRIBUTIONS
+================================================================================
+
+21.1 License
+   MIT License - See LICENSE file for details
+   Free for personal and commercial use
+
+21.2 Third-Party Libraries
+   - Next.js (MIT)
+   - React (MIT)
+   - Tailwind CSS (MIT)
+   - TypeScript (Apache 2.0)
+   - Lucide React (ISC)
+
+21.3 AI Models
+   - Hugging Face models (various licenses)
+   - Check individual model pages for details
+   - Proper attribution required
+
+================================================================================
+22. CONTACT & SUPPORT
+================================================================================
+
+22.1 Repository
+   - GitHub: [repository-url]
+   - Issues: [issues-url]
+   - Pull Requests: [pull-requests-url]
+
+22.2 Contributing
+   - Fork repository
+   - Create feature branch
+   - Make changes
+   - Submit pull request
+   - Follow code style guidelines
+
+22.3 Bug Reports
+   - Use GitHub Issues
+   - Include reproduction steps
+   - Provide error messages
+   - Share relevant code snippets
+
+================================================================================
+                          END OF DOCUMENTATION
+================================================================================
